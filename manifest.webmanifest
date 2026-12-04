@@ -1,0 +1,23 @@
+{
+  "name": "Energy Cost",
+  "short_name": "Energy Cost",
+  "description": "What one use of an appliance costs on your Portuguese electricity tariff, the current period and the cheapest time to run it.",
+  "id": "./",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#f6f5f1",
+  "theme_color": "#ca8a04",
+  "categories": ["utilities", "finance", "lifestyle"],
+  "icons": [
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icons/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" },
+    { "src": "icons/favicon.svg", "sizes": "any", "type": "image/svg+xml" }
+  ],
+  "shortcuts": [
+    { "name": "Best time to run", "url": "./#best", "icons": [{ "src": "icons/icon-192.png", "sizes": "192x192" }] },
+    { "name": "Appliances", "url": "./#appliances", "icons": [{ "src": "icons/icon-192.png", "sizes": "192x192" }] }
+  ]
+}

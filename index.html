@@ -1,0 +1,748 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Energy Cost</title>
+  <meta name="description" content="What one use of an appliance costs on your Portuguese electricity tariff (simple, bi-horário or tri-horário), the current period, and the cheapest time to run it.">
+  <meta name="theme-color" content="#f6f5f1" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#12110e" media="(prefers-color-scheme: dark)">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icons/favicon.svg" type="image/svg+xml">
+  <link rel="icon" href="icons/icon-192.png" type="image/png" sizes="192x192">
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Energy Cost">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <script>
+    // Apply the saved theme before first paint (key prefixed: the origin is shared with other tools).
+    try { var t = localStorage.getItem('energy-cost-theme'); if (t === 'light' || t === 'dark') document.documentElement.dataset.theme = t; } catch (e) {}
+  </script>
+  <style>
+    :root {
+      color-scheme: light;
+      --bg: #f6f5f1; --surface: #ffffff; --surface-2: #f0eee7; --border: #e4e1d8; --border-strong: #cdc8bb;
+      --text: #1c1917; --muted: #57534e; --faint: #857f75;
+      --accent: #ca8a04; --accent-strong: #854d0e; --accent-ink: #1f1400; --accent-soft: rgba(202, 138, 4, 0.12);
+      --v: #16a34a; --v-ink: #14532d; --v-soft: rgba(22, 163, 74, 0.12);
+      --c: #eab308; --c-ink: #713f12; --c-soft: rgba(234, 179, 8, 0.16);
+      --p: #dc2626; --p-ink: #7f1d1d; --p-soft: rgba(220, 38, 38, 0.1);
+      --f: #e0574f; --f-ink: #7f1d1d; --f-soft: rgba(224, 87, 79, 0.12);
+      --s: #64748b; --s-ink: #1e293b; --s-soft: rgba(100, 116, 139, 0.14);
+      --ok: #15803d; --warn: #b45309; --warn-soft: rgba(217, 119, 6, 0.12); --danger: #b91c1c; --danger-soft: rgba(220, 38, 38, 0.09);
+      --shadow: 0 1px 2px rgba(28, 25, 23, 0.05), 0 1px 3px rgba(28, 25, 23, 0.06);
+      --shadow-lg: 0 14px 40px rgba(28, 25, 23, 0.2);
+      --radius: 16px;
+      --sans: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      --tabbar-h: 64px;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root:not([data-theme="light"]) {
+        color-scheme: dark;
+        --bg: #12110e; --surface: #1b1a16; --surface-2: #24231e; --border: #302e28; --border-strong: #433f36;
+        --text: #ece9e2; --muted: #aca69a; --faint: #7d776c;
+        --accent: #eab308; --accent-strong: #facc15; --accent-ink: #1a1200; --accent-soft: rgba(234, 179, 8, 0.13);
+        --v: #22c55e; --v-ink: #bbf7d0; --v-soft: rgba(34, 197, 94, 0.14);
+        --c: #eab308; --c-ink: #fde68a; --c-soft: rgba(234, 179, 8, 0.15);
+        --p: #ef4444; --p-ink: #fecaca; --p-soft: rgba(239, 68, 68, 0.15);
+        --f: #f87171; --f-ink: #fecaca; --f-soft: rgba(248, 113, 113, 0.14);
+        --s: #94a3b8; --s-ink: #e2e8f0; --s-soft: rgba(148, 163, 184, 0.15);
+        --ok: #4ade80; --warn: #fbbf24; --warn-soft: rgba(251, 191, 36, 0.12); --danger: #f87171; --danger-soft: rgba(248, 113, 113, 0.12);
+        --shadow: 0 1px 2px rgba(0, 0, 0, 0.45); --shadow-lg: 0 16px 44px rgba(0, 0, 0, 0.6);
+      }
+    }
+    :root[data-theme="dark"] {
+      color-scheme: dark;
+      --bg: #12110e; --surface: #1b1a16; --surface-2: #24231e; --border: #302e28; --border-strong: #433f36;
+      --text: #ece9e2; --muted: #aca69a; --faint: #7d776c;
+      --accent: #eab308; --accent-strong: #facc15; --accent-ink: #1a1200; --accent-soft: rgba(234, 179, 8, 0.13);
+      --v: #22c55e; --v-ink: #bbf7d0; --v-soft: rgba(34, 197, 94, 0.14);
+      --c: #eab308; --c-ink: #fde68a; --c-soft: rgba(234, 179, 8, 0.15);
+      --p: #ef4444; --p-ink: #fecaca; --p-soft: rgba(239, 68, 68, 0.15);
+      --f: #f87171; --f-ink: #fecaca; --f-soft: rgba(248, 113, 113, 0.14);
+      --s: #94a3b8; --s-ink: #e2e8f0; --s-soft: rgba(148, 163, 184, 0.15);
+      --ok: #4ade80; --warn: #fbbf24; --warn-soft: rgba(251, 191, 36, 0.12); --danger: #f87171; --danger-soft: rgba(248, 113, 113, 0.12);
+      --shadow: 0 1px 2px rgba(0, 0, 0, 0.45); --shadow-lg: 0 16px 44px rgba(0, 0, 0, 0.6);
+    }
+
+    *, *::before, *::after { box-sizing: border-box; }
+    html { -webkit-text-size-adjust: 100%; -webkit-tap-highlight-color: transparent; }
+    body {
+      margin: 0; background: var(--bg); color: var(--text); font: 16px/1.45 var(--sans);
+      font-variant-numeric: tabular-nums; min-height: 100vh; min-height: 100dvh; overflow-x: hidden;
+    }
+    button, input, select, textarea { font: inherit; color: inherit; }
+    button { cursor: pointer; }
+    a { color: var(--accent-strong); }
+    :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+    [hidden] { display: none !important; }
+    body:has(dialog[open]) { overflow: hidden; }
+    .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
+    svg.i { width: 20px; height: 20px; flex: none; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+
+    .wrap {
+      max-width: 1080px; margin: 0 auto;
+      padding: max(14px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right)) calc(var(--tabbar-h) + 40px + env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left));
+    }
+
+    /* Header */
+    header.top { display: flex; align-items: center; gap: 8px; margin-bottom: 14px; min-height: 44px; }
+    .brand { display: flex; align-items: center; gap: 11px; min-width: 0; flex: 1; }
+    .brand img { width: 36px; height: 36px; border-radius: 10px; flex: none; }
+    .brand h1 { font-size: 19px; line-height: 1.2; margin: 0; letter-spacing: -0.01em; white-space: nowrap; }
+    .brand p { margin: 1px 0 0; color: var(--muted); font-size: 12.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .brand > div { min-width: 0; }
+    .icon-btn {
+      display: inline-grid; place-items: center; width: 44px; height: 44px; border-radius: 12px; flex: none;
+      border: 1px solid var(--border); background: var(--surface); color: var(--muted); box-shadow: var(--shadow);
+    }
+    .icon-btn:hover { color: var(--text); border-color: var(--border-strong); }
+    .icon-btn.plain { border-color: transparent; background: transparent; box-shadow: none; }
+    .hub-link { text-decoration: none; }
+    .hub-link span { display: none; }
+
+    .top-tabs { display: none; gap: 4px; padding: 4px; background: var(--surface-2); border: 1px solid var(--border); border-radius: 12px; }
+    .top-tabs button { border: 0; background: transparent; padding: 7px 13px; border-radius: 9px; color: var(--muted); font-weight: 600; font-size: 14px; white-space: nowrap; }
+    .top-tabs button[aria-current="page"] { background: var(--surface); color: var(--text); box-shadow: var(--shadow); }
+
+    /* Bottom tab bar (phone) */
+    .tabbar {
+      position: fixed; left: 0; right: 0; bottom: 0; z-index: 20;
+      display: grid; grid-template-columns: repeat(5, minmax(0, 1fr));
+      padding: 6px max(4px, env(safe-area-inset-right)) calc(6px + env(safe-area-inset-bottom)) max(4px, env(safe-area-inset-left));
+      background: color-mix(in srgb, var(--surface) 88%, transparent); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
+      border-top: 1px solid var(--border);
+    }
+    .tabbar button {
+      border: 0; background: transparent; display: flex; flex-direction: column; align-items: center; gap: 2px; min-width: 0;
+      min-height: 52px; justify-content: center; color: var(--faint); font-size: 11px; font-weight: 600; border-radius: 12px; white-space: nowrap;
+    }
+    .tabbar button[aria-current="page"] { color: var(--accent-strong); }
+    .tabbar button svg.i { width: 23px; height: 23px; }
+
+    /* Cards and layout */
+    .card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); box-shadow: var(--shadow); }
+    .card-pad { padding: 16px; }
+    .stack > * + * { margin-top: 14px; }
+    .card-h { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin: 0 0 12px; min-height: 28px; flex-wrap: wrap; }
+    .card-h h2 { font-size: 16px; margin: 0; letter-spacing: -0.005em; }
+    .card-h .aside { color: var(--muted); font-size: 13px; }
+    .hint { color: var(--muted); font-size: 13.5px; }
+    .hint.small { font-size: 12.5px; color: var(--faint); }
+    p.hint { margin: 0 0 12px; }
+    .grid2 { display: grid; gap: 14px; grid-template-columns: minmax(0, 1fr); }
+
+    /* Period chips and swatches: colour plus pattern plus letter, never colour alone */
+    .sw { --pc: var(--s); display: inline-grid; place-items: center; width: 22px; height: 22px; border-radius: 6px; flex: none; color: #fff; font-size: 11.5px; font-weight: 800; background: var(--pc); text-shadow: 0 1px 1px rgba(0,0,0,.35); }
+    .pv { --pc: var(--v); --pk: var(--v-ink); --ps: var(--v-soft); }
+    .pc { --pc: var(--c); --pk: var(--c-ink); --ps: var(--c-soft); }
+    .pp { --pc: var(--p); --pk: var(--p-ink); --ps: var(--p-soft); }
+    .pf { --pc: var(--f); --pk: var(--f-ink); --ps: var(--f-soft); }
+    .ps { --pc: var(--s); --pk: var(--s-ink); --ps: var(--s-soft); }
+    .pat.pc, .sw.pc { background: repeating-linear-gradient(135deg, var(--c) 0 5px, color-mix(in srgb, var(--c) 72%, #fff) 5px 8px); }
+    .pat.pp, .sw.pp, .pat.pf, .sw.pf { background: repeating-linear-gradient(45deg, var(--pc) 0 3px, color-mix(in srgb, var(--pc) 70%, #000) 3px 5px); }
+    .pat.pv, .pat.ps { background: var(--pc); }
+    .chip { display: inline-flex; align-items: center; gap: 7px; padding: 3px 10px 3px 3px; border-radius: 99px; background: var(--ps); color: var(--pk); font-weight: 700; font-size: 13.5px; white-space: nowrap; }
+    .chip .en { font-weight: 500; opacity: .85; }
+    .chip .sw { width: 20px; height: 20px; border-radius: 50%; font-size: 10.5px; }
+
+    /* Now */
+    .now-card { padding: 18px 16px 16px; position: relative; overflow: hidden; }
+    .now-card::before { content: ""; position: absolute; inset: 0 0 auto 0; height: 5px; background: var(--pc, var(--accent)); }
+    .now-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; color: var(--muted); font-size: 13px; font-weight: 600; }
+    .now-period { display: flex; align-items: center; gap: 12px; margin-top: 10px; }
+    .now-period .sw { width: 46px; height: 46px; border-radius: 14px; font-size: 20px; }
+    .now-period h2 { margin: 0; font-size: 26px; line-height: 1.1; letter-spacing: -0.02em; }
+    .now-period h2 small { display: block; font-size: 14px; font-weight: 600; color: var(--muted); letter-spacing: 0; margin-top: 2px; }
+    .now-price { margin-top: 14px; font-size: clamp(28px, 9vw, 36px); font-weight: 800; letter-spacing: -0.03em; line-height: 1.1; }
+    .now-price small { font-size: 15px; font-weight: 600; color: var(--muted); letter-spacing: 0; margin-left: 4px; }
+    .now-meta { color: var(--muted); font-size: 13px; margin-top: 4px; }
+    .next-box { margin-top: 14px; display: flex; gap: 12px; align-items: center; padding: 12px; border-radius: 14px; background: var(--surface-2); }
+    .next-box .txt { flex: 1; min-width: 0; font-size: 14px; }
+    .next-box .txt b { display: block; font-size: 15px; }
+    .countdown { text-align: right; flex: none; font-weight: 800; font-size: 20px; letter-spacing: -0.02em; line-height: 1.1; }
+    .countdown small { display: block; font-size: 11.5px; font-weight: 600; color: var(--faint); letter-spacing: .02em; text-transform: uppercase; }
+
+    .timeline { position: relative; margin: 6px 0 0; }
+    .tl-bar { display: flex; height: 42px; border-radius: 10px; overflow: hidden; gap: 1px; background: var(--border); }
+    .tl-seg { display: grid; place-items: center; min-width: 0; color: #fff; font-size: 11.5px; font-weight: 800; text-shadow: 0 1px 1px rgba(0,0,0,.4); overflow: hidden; }
+    .tl-now { position: absolute; top: -5px; bottom: 18px; width: 3px; margin-left: -1.5px; background: var(--text); border-radius: 2px; box-shadow: 0 0 0 2px var(--surface); pointer-events: none; }
+    .tl-now::before { content: ""; position: absolute; top: -4px; left: -4px; width: 11px; height: 11px; border-radius: 50%; background: var(--text); box-shadow: 0 0 0 2px var(--surface); }
+    .tl-ticks { position: relative; height: 18px; margin-top: 4px; font-size: 11px; color: var(--faint); font-weight: 600; }
+    .tl-ticks span { position: absolute; transform: translateX(-50%); white-space: nowrap; }
+    .tl-ticks span:first-child { transform: none; }
+    .tl-ticks span:last-child { transform: translateX(-100%); }
+    .legend { display: flex; flex-wrap: wrap; gap: 8px 14px; margin-top: 10px; font-size: 13px; color: var(--muted); }
+    .legend > span { display: inline-flex; align-items: center; gap: 6px; }
+    .legend .sw { width: 16px; height: 16px; border-radius: 4px; font-size: 9px; }
+    .seg-list { list-style: none; margin: 12px 0 0; padding: 0; font-size: 14px; }
+    .seg-list li { display: grid; grid-template-columns: 22px 104px minmax(0, 1fr) auto; gap: 10px; align-items: center; padding: 7px 0; border-top: 1px solid var(--border); }
+    .seg-list li.cur { font-weight: 700; }
+    .seg-list .tm { white-space: nowrap; }
+    .seg-list .nm { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .seg-list .nm small { color: var(--faint); font-weight: 500; }
+    .seg-list .pr { color: var(--muted); white-space: nowrap; font-size: 13px; }
+    .seg-list .sw { width: 20px; height: 20px; font-size: 10px; border-radius: 5px; }
+
+    /* Segmented control */
+    .seg { display: inline-flex; padding: 3px; gap: 3px; border-radius: 12px; background: var(--surface-2); border: 1px solid var(--border); max-width: 100%; }
+    .seg.full { display: flex; width: 100%; }
+    .card-h .seg { flex: none; }
+    .card-h .seg button { min-height: 36px; white-space: nowrap; flex: none; }
+    .seg button { border: 0; background: transparent; min-height: 40px; padding: 0 10px; border-radius: 9px; font-size: 14px; font-weight: 600; color: var(--muted); flex: 1; line-height: 1.15; min-width: 0; }
+    .seg button small { display: block; font-size: 11.5px; font-weight: 500; color: var(--faint); }
+    .seg button[aria-pressed="true"] { background: var(--surface); color: var(--text); box-shadow: var(--shadow); }
+    .seg.tall button { min-height: 50px; padding: 4px 8px; }
+
+    /* Buttons */
+    .btn {
+      display: inline-flex; align-items: center; justify-content: center; gap: 7px; min-height: 44px; padding: 0 15px; border-radius: 12px;
+      border: 1px solid var(--border-strong); background: var(--surface); font-weight: 600; font-size: 15px; white-space: nowrap; text-decoration: none; color: var(--text);
+    }
+    .btn:hover { background: var(--surface-2); }
+    .btn.primary { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+    .btn.primary:hover { filter: brightness(1.06); background: var(--accent); }
+    .btn.danger { color: var(--danger); }
+    .btn.danger:hover { background: var(--danger-soft); }
+    .btn.small { min-height: 38px; padding: 0 12px; font-size: 14px; border-radius: 10px; }
+    .btn.ghost { border-color: transparent; background: transparent; }
+    .btn svg.i { width: 18px; height: 18px; }
+    .btn-row { display: flex; flex-wrap: wrap; gap: 8px; }
+    .btn-row.grow > .btn { flex: 1 1 140px; }
+
+    /* Fields */
+    .field {
+      width: 100%; min-height: 46px; padding: 0 12px; border-radius: 12px; border: 1px solid var(--border-strong);
+      background: var(--surface); outline: none; min-width: 0; font-size: 16px;
+    }
+    .field:focus { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
+    .field::placeholder { color: var(--faint); }
+    select.field { appearance: none; -webkit-appearance: none; padding-right: 34px; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' fill='none' stroke='%23857f75' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M1 1.5l5 5 5-5'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: right 13px center; }
+    input[type="date"].field { display: block; -webkit-appearance: none; appearance: none; line-height: 44px; }
+    .label { display: flex; align-items: center; gap: 8px; font-size: 13.5px; font-weight: 600; color: var(--muted); margin-bottom: 6px; }
+    .label .opt { font-weight: 500; color: var(--faint); }
+    .label .sw { width: 18px; height: 18px; font-size: 9.5px; border-radius: 5px; }
+    .fgroup + .fgroup { margin-top: 14px; }
+    .frow { display: grid; gap: 10px; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+    .frow.three { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    .frow > .fgroup + .fgroup { margin-top: 0; }
+    .unit-wrap { position: relative; }
+    .unit-wrap .field { padding-right: 64px; }
+    .unit-wrap .u { position: absolute; right: 12px; top: 50%; transform: translateY(-50%); color: var(--faint); font-size: 13px; font-weight: 600; pointer-events: none; }
+    .unit-wrap.short .field { padding-right: 40px; }
+    .fhint { color: var(--faint); font-size: 12.5px; margin-top: 5px; }
+    .ferr { color: var(--danger); font-size: 13px; margin-top: 5px; }
+    .field[aria-invalid="true"] { border-color: var(--danger); }
+    .switch { display: flex; align-items: center; gap: 12px; min-height: 48px; cursor: pointer; }
+    .switch input { appearance: none; -webkit-appearance: none; width: 50px; height: 30px; border-radius: 99px; background: var(--border-strong); position: relative; flex: none; margin: 0; transition: background .15s; cursor: pointer; }
+    .switch input::after { content: ""; position: absolute; top: 3px; left: 3px; width: 24px; height: 24px; border-radius: 50%; background: #fff; box-shadow: 0 1px 3px rgba(0,0,0,.3); transition: transform .15s; }
+    .switch input:checked { background: var(--accent); }
+    .switch input:checked::after { transform: translateX(20px); }
+    .switch .txt { display: flex; flex-direction: column; font-weight: 600; font-size: 15px; }
+    .switch .txt small { color: var(--faint); font-size: 12.5px; font-weight: 500; }
+    .divider { border: 0; border-top: 1px solid var(--border); margin: 18px 0; }
+    .sub-h { font-size: 12.5px; font-weight: 700; text-transform: uppercase; letter-spacing: .05em; color: var(--faint); margin: 0 0 10px; }
+
+    /* Banners */
+    .banner { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; padding: 11px 14px; border-radius: 14px; background: var(--accent-soft); border: 1px solid color-mix(in srgb, var(--accent) 40%, transparent); font-size: 14px; margin-bottom: 14px; }
+    .banner > span { flex: 1 1 200px; }
+    .pill { display: inline-block; font-size: 11px; font-weight: 700; padding: 2px 7px; border-radius: 99px; text-transform: uppercase; letter-spacing: .03em; white-space: nowrap; vertical-align: 1px; }
+    .pill.muted { background: var(--surface-2); color: var(--muted); border: 1px solid var(--border); }
+    .pill.accent { background: var(--accent-soft); color: var(--accent-strong); }
+    .pill.best { background: var(--v-soft); color: var(--v-ink); }
+
+    /* Appliances */
+    .kpis { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); overflow: hidden; }
+    .kpi { padding: 13px 16px; min-width: 0; }
+    .kpi + .kpi { border-left: 1px solid var(--border); }
+    .kpi .lbl { font-size: 12px; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: .05em; }
+    .kpi .val { font-size: clamp(20px, 6vw, 26px); font-weight: 750; letter-spacing: -0.02em; line-height: 1.2; margin-top: 3px; white-space: nowrap; }
+    .kpi .sub { color: var(--faint); font-size: 12.5px; line-height: 1.35; }
+    .app-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; grid-template-columns: minmax(0, 1fr); }
+    .app { padding: 14px 14px 12px; }
+    .app-head { display: flex; gap: 12px; align-items: center; }
+    .app-ic { width: 42px; height: 42px; border-radius: 12px; background: var(--accent-soft); color: var(--accent-strong); display: grid; place-items: center; flex: none; }
+    .app-ic svg.i { width: 23px; height: 23px; }
+    .app-main { flex: 1; min-width: 0; }
+    .app-main .nm { font-weight: 650; display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .app-main .meta { font-size: 13px; color: var(--muted); }
+    .app-costs { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 12px; }
+    .app-costs .chip { font-size: 13px; }
+    .app-costs .chip.now { box-shadow: inset 0 0 0 1.5px var(--pc); }
+    .app-save { font-size: 13.5px; color: var(--muted); margin-top: 10px; }
+    .app-save b { color: var(--text); }
+    .app-foot { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--border); }
+    .app-foot .stepper { flex: none; }
+    .stepper { display: inline-flex; align-items: center; gap: 2px; border: 1px solid var(--border-strong); border-radius: 12px; padding: 2px; }
+    .stepper button { width: 38px; height: 38px; border: 0; border-radius: 9px; background: transparent; display: grid; place-items: center; color: var(--muted); }
+    .stepper button:hover { background: var(--surface-2); color: var(--text); }
+    .stepper output { min-width: 58px; text-align: center; font-size: 14px; font-weight: 600; }
+    .monthly { text-align: right; font-size: 12.5px; color: var(--muted); flex: 1; min-width: 0; line-height: 1.35; }
+    .monthly b { display: block; font-size: 15px; color: var(--text); }
+
+    /* Best time */
+    .best-hero { display: flex; align-items: baseline; flex-wrap: wrap; gap: 4px 12px; }
+    .best-hero .big { font-size: clamp(34px, 11vw, 44px); font-weight: 800; letter-spacing: -0.03em; line-height: 1; }
+    .best-hero .day { font-size: 15px; font-weight: 600; color: var(--muted); }
+    .best-cost { font-size: 20px; font-weight: 750; margin-top: 8px; }
+    .best-cost small { font-size: 14px; font-weight: 500; color: var(--muted); }
+    .same { margin-top: 10px; padding: 10px 12px; border-radius: 12px; background: var(--v-soft); color: var(--v-ink); font-size: 14px; font-weight: 600; display: flex; gap: 8px; align-items: flex-start; }
+    .same svg.i { width: 18px; height: 18px; margin-top: 1px; }
+    .cmp-lines { list-style: none; margin: 14px 0 0; padding: 0; font-size: 14px; }
+    .cmp-lines li { display: flex; justify-content: space-between; gap: 10px; padding: 8px 0; border-top: 1px solid var(--border); }
+    .cmp-lines li span:last-child { font-weight: 650; white-space: nowrap; text-align: right; }
+    .cmp-lines li.good span:last-child { color: var(--ok); }
+    .chart { margin-top: 6px; }
+    .cbars { display: flex; align-items: flex-end; gap: 1px; height: 120px; border-bottom: 1px solid var(--border); touch-action: pan-y; }
+    .cbars i { flex: 1; min-width: 0; background: var(--border-strong); border-radius: 2px 2px 0 0; display: block; }
+    .cbars i.min { background: var(--v); }
+    .cbars i.now { background: var(--accent); }
+    .cbars i.sel { outline: 2px solid var(--text); outline-offset: -1px; }
+    .readout { min-height: 22px; font-size: 13.5px; color: var(--muted); margin-top: 8px; }
+    .readout b { color: var(--text); }
+    .stackbar { display: flex; height: 14px; border-radius: 99px; overflow: hidden; gap: 2px; margin: 4px 0 10px; }
+    .stackbar span { display: block; height: 100%; min-width: 4px; }
+    .bk-row { display: grid; grid-template-columns: 22px minmax(0, 1fr) auto; gap: 4px 10px; align-items: center; padding: 8px 0; font-size: 14px; border-top: 1px solid var(--border); }
+    .bk-row .sw { width: 20px; height: 20px; border-radius: 5px; font-size: 10px; }
+    .bk-row .nm small { display: block; color: var(--faint); font-size: 12.5px; }
+    .bk-row .amt { text-align: right; font-weight: 650; white-space: nowrap; }
+
+    /* Compare */
+    .ctable { width: 100%; border-collapse: collapse; font-size: 14px; }
+    .ctable th, .ctable td { padding: 9px 4px; text-align: right; border-top: 1px solid var(--border); white-space: nowrap; }
+    .ctable th:first-child, .ctable td:first-child { text-align: left; white-space: normal; }
+    .ctable thead th { border-top: 0; font-size: 11.5px; color: var(--muted); text-transform: uppercase; letter-spacing: .04em; }
+    .ctable tr.best td { font-weight: 700; }
+    .ctable td small { display: block; font-weight: 500; color: var(--faint); font-size: 12px; }
+    .share-bar { display: flex; height: 26px; border-radius: 8px; overflow: hidden; gap: 1px; margin-top: 10px; background: var(--border); }
+    .share-bar span { display: grid; place-items: center; color: #fff; font-size: 11.5px; font-weight: 800; text-shadow: 0 1px 1px rgba(0,0,0,.4); min-width: 0; overflow: hidden; }
+    .price-block { padding: 12px; border: 1px solid var(--border); border-radius: 14px; }
+    .price-block + .price-block { margin-top: 10px; }
+    .price-block h3 { margin: 0 0 10px; font-size: 14.5px; }
+
+    /* Info sheet */
+    .sched { margin-top: 12px; }
+    .sched h4 { margin: 14px 0 6px; font-size: 13.5px; color: var(--muted); }
+    .mini-tl { display: flex; height: 26px; border-radius: 7px; overflow: hidden; gap: 1px; background: var(--border); }
+    .mini-tl span { display: grid; place-items: center; color: #fff; font-size: 10px; font-weight: 800; text-shadow: 0 1px 1px rgba(0,0,0,.4); min-width: 0; overflow: hidden; }
+    .mini-txt { font-size: 12.5px; color: var(--muted); margin-top: 4px; }
+    .sources { font-size: 13.5px; padding-left: 18px; margin: 6px 0 0; }
+    .sources li + li { margin-top: 6px; }
+    .note { font-size: 13.5px; color: var(--muted); }
+    .note p { margin: 0 0 8px; }
+    .privacy { display: flex; gap: 10px; align-items: flex-start; padding: 12px 14px; border-radius: 14px; background: var(--accent-soft); font-size: 13.5px; }
+    .privacy svg.i { color: var(--accent-strong); margin-top: 1px; }
+    .about { color: var(--faint); font-size: 13px; text-align: center; margin-top: 22px; }
+
+    /* Dialogs */
+    dialog {
+      border: 0; padding: 0; color: var(--text); background: var(--surface); box-shadow: var(--shadow-lg);
+      width: 100%; max-width: 100%; max-height: 100%; height: 100%; margin: 0; border-radius: 0;
+    }
+    dialog::backdrop { background: rgba(12, 10, 8, 0.55); }
+    dialog[open] { display: flex; flex-direction: column; }
+    dialog > form { display: contents; }
+    .dlg-head { display: flex; align-items: center; gap: 8px; padding: max(10px, env(safe-area-inset-top)) max(10px, env(safe-area-inset-right)) 10px max(18px, env(safe-area-inset-left)); border-bottom: 1px solid var(--border); flex: none; }
+    .dlg-head h2 { flex: 1; font-size: 17px; margin: 0; }
+    .dlg-body { padding: 16px max(18px, env(safe-area-inset-right)) 20px max(18px, env(safe-area-inset-left)); overflow-y: auto; flex: 1; overscroll-behavior: contain; }
+    .dlg-foot { display: flex; gap: 8px; flex-wrap: wrap; padding: 12px max(18px, env(safe-area-inset-right)) max(12px, env(safe-area-inset-bottom)) max(18px, env(safe-area-inset-left)); border-top: 1px solid var(--border); flex: none; background: var(--surface); }
+    .dlg-foot .spacer { flex: 1; }
+    .dlg-foot .btn.primary { min-width: 104px; }
+
+    /* Toast */
+    .toast {
+      position: fixed; z-index: 100; left: 50%; transform: translateX(-50%);
+      bottom: calc(var(--tabbar-h) + 20px + env(safe-area-inset-bottom)); max-width: calc(100% - 32px); width: max-content;
+      display: flex; align-items: center; gap: 12px; padding: 8px 8px 8px 16px; min-height: 50px;
+      background: var(--text); color: var(--bg); border-radius: 14px; box-shadow: var(--shadow-lg); font-size: 14.5px;
+    }
+    .toast button { border: 0; background: transparent; color: #fcd34d; font-weight: 700; min-height: 40px; padding: 0 12px; border-radius: 8px; }
+    @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .toast button { color: #854d0e; } }
+    :root[data-theme="dark"] .toast button { color: #854d0e; }
+
+    @media (min-width: 400px) { .hub-link { display: inline-flex; width: auto; padding: 0 13px 0 11px; gap: 7px; font-weight: 600; font-size: 14px; } .hub-link span { display: inline; } }
+    @media (min-width: 700px) {
+      .app-list { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .grid2 { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: start; }
+      dialog { height: auto; max-height: calc(100% - 48px); max-width: 560px; margin: auto; border-radius: 20px; }
+      dialog.wide { max-width: 720px; }
+      .dlg-head { padding-top: 10px; }
+      .dlg-foot { padding-bottom: 12px; }
+    }
+    @media (min-width: 900px) {
+      :root { --tabbar-h: 0px; }
+      .wrap { padding-top: 24px; padding-bottom: 60px; }
+      .tabbar { display: none; }
+      .top-tabs { display: flex; }
+      header.top { margin-bottom: 22px; }
+      .now-grid { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: 14px; align-items: start; }
+      .now-grid > * + * { margin-top: 0; }
+      .toast { bottom: 24px; }
+    }
+    @media (max-width: 374px) { .brand p { display: none; } .tabbar button { font-size: 10.5px; } }
+    @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+  </style>
+</head>
+<body>
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+    <defs>
+      <symbol id="i-grid" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></symbol>
+      <symbol id="i-moon" viewBox="0 0 24 24"><path d="M20.5 14.5A8.5 8.5 0 1 1 9.5 3.5a7 7 0 0 0 11 11z"/></symbol>
+      <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></symbol>
+      <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.5"/><path d="M12 11v5.5M12 7.6v.1"/></symbol>
+      <symbol id="i-bolt" viewBox="0 0 24 24"><path d="M13 2 4.5 13.5H12l-1 8.5 8.5-11.5H12z"/></symbol>
+      <symbol id="i-plug" viewBox="0 0 24 24"><path d="M9 2v5M15 2v5M6 7h12v4a6 6 0 0 1-12 0zM12 17v5"/></symbol>
+      <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.5"/><path d="M12 6.5V12l3.5 2"/></symbol>
+      <symbol id="i-scale" viewBox="0 0 24 24"><path d="M12 3v18M7 21h10M5 7h14M5 7l-3 7a3 3 0 0 0 6 0zM19 7l-3 7a3 3 0 0 0 6 0z"/></symbol>
+      <symbol id="i-sliders" viewBox="0 0 24 24"><path d="M4 6h9M17 6h3M4 12h3M11 12h9M4 18h11M19 18h1"/><circle cx="15" cy="6" r="2"/><circle cx="9" cy="12" r="2"/><circle cx="17" cy="18" r="2"/></symbol>
+      <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+      <symbol id="i-minus" viewBox="0 0 24 24"><path d="M5 12h14"/></symbol>
+      <symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></symbol>
+      <symbol id="i-edit" viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="m13.5 6.5 4 4"/></symbol>
+      <symbol id="i-download" viewBox="0 0 24 24"><path d="M12 3v12M7 10l5 5 5-5M4 20h16"/></symbol>
+      <symbol id="i-upload" viewBox="0 0 24 24"><path d="M12 15V3M7 8l5-5 5 5M4 20h16"/></symbol>
+      <symbol id="i-trash" viewBox="0 0 24 24"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></symbol>
+      <symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7"/></symbol>
+      <symbol id="i-shield" viewBox="0 0 24 24"><path d="M12 3 5 6v5.5c0 4.5 3 8 7 9.5 4-1.5 7-5 7-9.5V6z"/></symbol>
+      <symbol id="i-oven" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 8h18"/><rect x="6.5" y="11" width="11" height="7" rx="1"/><path d="M7 5.5h.01M10 5.5h.01"/></symbol>
+      <symbol id="i-washer" viewBox="0 0 24 24"><rect x="4" y="2.5" width="16" height="19" rx="2"/><circle cx="12" cy="13" r="5"/><path d="M7.5 6h.01M10.5 6h.01M9.5 14.5c1.5-1 3.5 1 5 0"/></symbol>
+      <symbol id="i-dryer" viewBox="0 0 24 24"><rect x="4" y="2.5" width="16" height="19" rx="2"/><circle cx="12" cy="13" r="5"/><path d="M7.5 6h.01M14 6h3M10.5 11.5c.7.8.7 2.2 0 3M13.5 11.5c.7.8.7 2.2 0 3"/></symbol>
+      <symbol id="i-dish" viewBox="0 0 24 24"><rect x="4" y="2.5" width="16" height="19" rx="2"/><path d="M4 7.5h16M7.5 5h.01M10.5 5h.01M8 12v6M12 12v6M16 12v6"/></symbol>
+      <symbol id="i-ac" viewBox="0 0 24 24"><rect x="2.5" y="4" width="19" height="9" rx="2"/><path d="M6 10h12M8 16.5c0 1.5-1 2-1 3.5M12 16.5c0 1.5-1 2-1 3.5M16 16.5c0 1.5-1 2-1 3.5"/></symbol>
+      <symbol id="i-heater" viewBox="0 0 24 24"><path d="M6 5v13M10 5v13M14 5v13M18 5v13M4 18h16M6 21v-3M18 21v-3"/></symbol>
+      <symbol id="i-kettle" viewBox="0 0 24 24"><path d="M6 9h11l1 11H5z"/><path d="M8 9V6a2 2 0 0 1 2-2h3a2 2 0 0 1 2 2v3M17.5 12H19a1.5 1.5 0 0 1 1.5 1.5V15a2 2 0 0 1-2 2h-.8M6 11 3 8"/></symbol>
+      <symbol id="i-microwave" viewBox="0 0 24 24"><rect x="2.5" y="5" width="19" height="14" rx="2"/><rect x="5.5" y="8" width="10" height="8" rx="1"/><path d="M18.5 9h.01M18.5 12h.01M18.5 15h.01"/></symbol>
+      <symbol id="i-water" viewBox="0 0 24 24"><path d="M12 3s6 6.5 6 11a6 6 0 0 1-12 0c0-4.5 6-11 6-11z"/><path d="M9.5 15a2.5 2.5 0 0 0 2.5 2.5"/></symbol>
+      <symbol id="i-ev" viewBox="0 0 24 24"><path d="M5 11l1.6-4.3A2 2 0 0 1 8.5 5.5h7a2 2 0 0 1 1.9 1.2L19 11"/><rect x="3" y="11" width="18" height="6" rx="2"/><path d="M6 17v2M18 17v2M12.5 12l-1.5 2.5h2L11.5 17"/></symbol>
+      <symbol id="i-pc" viewBox="0 0 24 24"><rect x="2.5" y="4" width="19" height="12" rx="2"/><path d="M8 20h8M12 16v4"/></symbol>
+      <symbol id="i-same" viewBox="0 0 24 24"><path d="M4 9h16M4 15h16"/></symbol>
+    </defs>
+  </svg>
+
+  <div class="wrap">
+    <header class="top">
+      <div class="brand">
+        <img src="icons/favicon.svg" alt="" width="36" height="36">
+        <div><h1>Energy Cost</h1><p>Home electricity in Portugal, per use</p></div>
+      </div>
+      <nav class="top-tabs" aria-label="Sections" id="top-tabs">
+        <button type="button" data-tab="now">Now</button>
+        <button type="button" data-tab="appliances">Appliances</button>
+        <button type="button" data-tab="best">Best time</button>
+        <button type="button" data-tab="compare">Compare</button>
+        <button type="button" data-tab="tariff">My tariff</button>
+      </nav>
+      <a class="icon-btn hub-link" href="https://afonsobranco.github.io/" title="All tools" aria-label="All tools"><svg class="i" aria-hidden="true"><use href="#i-grid"/></svg><span>All tools</span></a>
+      <button type="button" class="icon-btn" id="info-btn" aria-label="Time periods and sources" title="Time periods and sources"><svg class="i" aria-hidden="true"><use href="#i-info"/></svg></button>
+      <button type="button" class="icon-btn" id="theme-btn" aria-label="Switch to dark mode"><svg class="i" aria-hidden="true"><use href="#i-moon"/></svg></button>
+    </header>
+
+    <div class="banner" id="example-banner" hidden>
+      <span><strong>Example prices.</strong> Costs use made-up placeholder prices until you enter the €/kWh from your bill.</span>
+      <button type="button" class="btn small primary" data-goto="tariff">Enter my prices</button>
+    </div>
+
+    <main>
+      <!-- NOW -->
+      <section id="view-now" data-view="now" aria-labelledby="now-h">
+        <h2 class="sr-only" id="now-h">Right now</h2>
+        <div class="now-grid stack">
+          <div class="card now-card" id="now-card" aria-live="polite"></div>
+          <div class="card card-pad">
+            <div class="card-h">
+              <h2 id="tl-title">Today</h2>
+              <div class="seg" role="group" aria-label="Day to show">
+                <button type="button" data-day="0" aria-pressed="true">Today</button>
+                <button type="button" data-day="1" aria-pressed="false">Tomorrow</button>
+              </div>
+            </div>
+            <div id="timeline"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- APPLIANCES -->
+      <section id="view-apps" data-view="appliances" aria-labelledby="apps-h" hidden>
+        <div class="stack">
+          <div class="card">
+            <div class="card-pad" style="padding-bottom:4px"><div class="card-h" style="margin:0"><h2 id="apps-h">Monthly estimate</h2><span class="aside" id="apps-aside"></span></div></div>
+            <div class="kpis" id="apps-kpis"></div>
+            <p class="hint small" style="margin:0;padding:0 16px 14px" id="apps-fixed"></p>
+          </div>
+          <p class="hint" style="margin:0">Cost of one use if it runs entirely in each period. Energy figures are <strong>typical estimates</strong>: tap <em>Edit</em> to use your appliance's label or your own numbers.</p>
+          <ul class="app-list" id="app-list"></ul>
+          <div class="btn-row">
+            <button type="button" class="btn primary" id="add-app"><svg class="i" aria-hidden="true"><use href="#i-plus"/></svg>Add appliance</button>
+            <button type="button" class="btn ghost" id="restore-presets">Restore presets</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- BEST TIME -->
+      <section id="view-best" data-view="best" aria-labelledby="best-h" hidden>
+        <div class="grid2">
+          <div class="card card-pad">
+            <div class="card-h"><h2 id="best-h">Best time to run</h2><span class="aside">next 24 hours</span></div>
+            <div class="fgroup">
+              <label class="label" for="best-app">Appliance</label>
+              <select class="field" id="best-app"></select>
+            </div>
+            <div class="fgroup">
+              <span class="label" id="best-dur-l">Run time</span>
+              <div class="frow" role="group" aria-labelledby="best-dur-l">
+                <div class="unit-wrap short"><input class="field" id="best-h-in" inputmode="numeric" autocomplete="off" aria-label="Hours"><span class="u">h</span></div>
+                <div class="unit-wrap"><input class="field" id="best-m-in" inputmode="numeric" autocomplete="off" aria-label="Minutes"><span class="u">min</span></div>
+              </div>
+            </div>
+            <div class="fgroup">
+              <label class="label" for="best-kwh">Energy for this run</label>
+              <div class="unit-wrap"><input class="field" id="best-kwh" inputmode="decimal" autocomplete="off"><span class="u">kWh</span></div>
+              <div class="fhint" id="best-kwh-hint"></div>
+            </div>
+            <p class="hint small" style="margin:12px 0 0">The energy is spread evenly over the run. A run that crosses into another period pays each minute at that period's price.</p>
+          </div>
+          <div class="card card-pad" id="best-result" aria-live="polite"></div>
+        </div>
+        <div class="card card-pad" style="margin-top:14px">
+          <div class="card-h"><h2>Cost by start time</h2><span class="aside" id="chart-aside"></span></div>
+          <div class="chart" id="best-chart"></div>
+        </div>
+      </section>
+
+      <!-- COMPARE -->
+      <section id="view-compare" data-view="compare" aria-labelledby="cmp-h" hidden>
+        <div class="grid2">
+          <div class="card card-pad">
+            <div class="card-h"><h2 id="cmp-h">Your monthly usage</h2></div>
+            <div class="fgroup">
+              <label class="label" for="cmp-kwh">Electricity per month</label>
+              <div class="unit-wrap"><input class="field" id="cmp-kwh" inputmode="decimal" autocomplete="off" placeholder="e.g. 250"><span class="u">kWh</span></div>
+              <div class="fhint">Your bill shows it, or divide the yearly figure by 12.</div>
+            </div>
+            <div class="frow" style="margin-top:14px">
+              <div class="fgroup">
+                <label class="label" for="cmp-v"><span class="sw pv" aria-hidden="true">V</span>Vazio share</label>
+                <div class="unit-wrap short"><input class="field" id="cmp-v" inputmode="decimal" autocomplete="off" placeholder="e.g. 40"><span class="u">%</span></div>
+              </div>
+              <div class="fgroup">
+                <label class="label" for="cmp-p"><span class="sw pp pat" aria-hidden="true">P</span>Ponta share</label>
+                <div class="unit-wrap short"><input class="field" id="cmp-p" inputmode="decimal" autocomplete="off" placeholder="e.g. 15"><span class="u">%</span></div>
+              </div>
+            </div>
+            <div id="cmp-share"></div>
+            <div class="fhint">Cheias is the rest. Fora de vazio (two-period) is cheias plus ponta.</div>
+            <div class="btn-row" style="margin-top:12px">
+              <button type="button" class="btn small" id="cmp-flat">Spread evenly over the hours</button>
+            </div>
+            <p class="hint small" style="margin:8px 0 0" id="cmp-flat-hint"></p>
+          </div>
+          <div class="card card-pad">
+            <div class="card-h"><h2>Prices to compare</h2><button type="button" class="btn small" id="cmp-fill">Use my tariff</button></div>
+            <p class="hint">Enter offers with VAT included, from your supplier or ERSE's price simulator.</p>
+            <div class="price-block">
+              <h3>Simple</h3>
+              <div class="frow">
+                <div class="fgroup"><label class="label" for="cmp-simple">Price</label><div class="unit-wrap"><input class="field" id="cmp-simple" data-cmp="simple" inputmode="decimal" autocomplete="off"><span class="u">€/kWh</span></div></div>
+                <div class="fgroup"><label class="label" for="cmp-simpleFixed">Power <span class="opt">(optional)</span></label><div class="unit-wrap"><input class="field" id="cmp-simpleFixed" data-cmp="simpleFixed" inputmode="decimal" autocomplete="off"><span class="u">€/day</span></div></div>
+              </div>
+            </div>
+            <div class="price-block">
+              <h3>Bi-horário <span class="hint small">two-period</span></h3>
+              <div class="frow">
+                <div class="fgroup"><label class="label" for="cmp-biV">Vazio</label><div class="unit-wrap"><input class="field" id="cmp-biV" data-cmp="biV" inputmode="decimal" autocomplete="off"><span class="u">€/kWh</span></div></div>
+                <div class="fgroup"><label class="label" for="cmp-biF">Fora de vazio</label><div class="unit-wrap"><input class="field" id="cmp-biF" data-cmp="biF" inputmode="decimal" autocomplete="off"><span class="u">€/kWh</span></div></div>
+              </div>
+              <div class="fgroup" style="margin-top:10px"><label class="label" for="cmp-biFixed">Power <span class="opt">(optional)</span></label><div class="unit-wrap"><input class="field" id="cmp-biFixed" data-cmp="biFixed" inputmode="decimal" autocomplete="off"><span class="u">€/day</span></div></div>
+            </div>
+            <div class="price-block">
+              <h3>Tri-horário <span class="hint small">three-period</span></h3>
+              <div class="frow three">
+                <div class="fgroup"><label class="label" for="cmp-triV">Vazio</label><input class="field" id="cmp-triV" data-cmp="triV" inputmode="decimal" autocomplete="off" aria-describedby="cmp-tri-u"></div>
+                <div class="fgroup"><label class="label" for="cmp-triC">Cheias</label><input class="field" id="cmp-triC" data-cmp="triC" inputmode="decimal" autocomplete="off" aria-describedby="cmp-tri-u"></div>
+                <div class="fgroup"><label class="label" for="cmp-triP">Ponta</label><input class="field" id="cmp-triP" data-cmp="triP" inputmode="decimal" autocomplete="off" aria-describedby="cmp-tri-u"></div>
+              </div>
+              <div class="fhint" id="cmp-tri-u">€/kWh</div>
+              <div class="fgroup" style="margin-top:10px"><label class="label" for="cmp-triFixed">Power <span class="opt">(optional)</span></label><div class="unit-wrap"><input class="field" id="cmp-triFixed" data-cmp="triFixed" inputmode="decimal" autocomplete="off"><span class="u">€/day</span></div></div>
+            </div>
+          </div>
+        </div>
+        <div class="card card-pad" style="margin-top:14px" aria-live="polite">
+          <div class="card-h"><h2>Monthly cost</h2><span class="aside">30,4 days</span></div>
+          <div id="cmp-result"></div>
+        </div>
+      </section>
+
+      <!-- TARIFF -->
+      <section id="view-tariff" data-view="tariff" aria-labelledby="tariff-h" hidden>
+        <div class="grid2">
+          <div class="card card-pad">
+            <div class="card-h"><h2 id="tariff-h">My tariff</h2><span class="aside">from your bill</span></div>
+            <div class="fgroup">
+              <span class="label" id="type-l">Tariff option</span>
+              <div class="seg full tall" role="group" aria-labelledby="type-l" id="type-seg">
+                <button type="button" data-type="simple">Simple<small>1 price</small></button>
+                <button type="button" data-type="bi">Bi-horário<small>2 periods</small></button>
+                <button type="button" data-type="tri">Tri-horário<small>3 periods</small></button>
+              </div>
+            </div>
+            <div class="fgroup" id="cycle-group">
+              <span class="label" id="cycle-l">Cycle</span>
+              <div class="seg full tall" role="group" aria-labelledby="cycle-l" id="cycle-seg">
+                <button type="button" data-cycle="daily">Daily<small>ciclo diário</small></button>
+                <button type="button" data-cycle="weekly">Weekly<small>ciclo semanal</small></button>
+              </div>
+              <div class="fhint" id="cycle-hint"></div>
+            </div>
+            <hr class="divider">
+            <h3 class="sub-h">Energy prices</h3>
+            <div id="price-fields"></div>
+            <label class="switch" style="margin-top:8px">
+              <input type="checkbox" id="vat-inc" role="switch">
+              <span class="txt">Prices include VAT<small id="vat-inc-hint">As shown on most bills and offers</small></span>
+            </label>
+            <div class="fgroup" id="vat-group" hidden>
+              <label class="label" for="vat-rate">VAT rate to add</label>
+              <div class="unit-wrap short"><input class="field" id="vat-rate" inputmode="decimal" autocomplete="off"><span class="u">%</span></div>
+              <div class="fhint">23 % is the normal rate. Part of the consumption may get a reduced rate on smaller contracts: check your bill.</div>
+            </div>
+            <div class="fgroup" style="margin-top:14px">
+              <label class="label" for="fixed-daily">Power charge (potência contratada) <span class="opt">optional</span></label>
+              <div class="unit-wrap"><input class="field" id="fixed-daily" inputmode="decimal" autocomplete="off" placeholder="e.g. 0,2500"><span class="u">€/day</span></div>
+              <div class="fhint">The daily fixed charge, VAT included. Added to monthly totals only.</div>
+            </div>
+          </div>
+          <div class="stack">
+            <div class="card card-pad">
+              <div class="card-h"><h2>Time periods</h2><button type="button" class="btn small" data-open-info>See the hours</button></div>
+              <div class="fgroup">
+                <label class="label" for="schedule">Which ERSE hours apply</label>
+                <select class="field" id="schedule">
+                  <option value="current">Current periods (in force since 2024)</option>
+                  <option value="switch">Current, then new from a date</option>
+                  <option value="new2027">New periods (Diretiva 3/2026)</option>
+                </select>
+              </div>
+              <div class="fgroup" id="switch-group" hidden>
+                <label class="label" for="switch-date">My meter switches on</label>
+                <input class="field" type="date" id="switch-date" min="2027-01-01" max="2030-12-31">
+              </div>
+              <p class="fhint" style="margin-top:8px">ERSE's new hours reach two- and three-period home meters between 1 July and 31 December 2027. Your network operator tells you the date.</p>
+            </div>
+            <div class="card card-pad">
+              <div class="card-h"><h2>Backup</h2></div>
+              <p class="hint">Save your tariff and appliances as a small JSON file, or load one on another device.</p>
+              <div class="btn-row grow">
+                <button type="button" class="btn" id="export-btn"><svg class="i" aria-hidden="true"><use href="#i-download"/></svg>Export</button>
+                <button type="button" class="btn" id="import-btn"><svg class="i" aria-hidden="true"><use href="#i-upload"/></svg>Import</button>
+              </div>
+              <input type="file" id="import-file" accept="application/json,.json" hidden>
+            </div>
+            <div class="card card-pad">
+              <div class="card-h"><h2>Appearance</h2></div>
+              <div class="seg full" role="group" aria-label="Theme" id="theme-seg">
+                <button type="button" data-theme-choice="system">System</button>
+                <button type="button" data-theme-choice="light">Light</button>
+                <button type="button" data-theme-choice="dark">Dark</button>
+              </div>
+            </div>
+            <div class="privacy"><svg class="i" aria-hidden="true"><use href="#i-shield"/></svg><span>Everything stays on this device. No account, no tracking, works offline.</span></div>
+          </div>
+        </div>
+        <p class="about">Energy Cost · mainland Portugal · ERSE time periods</p>
+      </section>
+    </main>
+  </div>
+
+  <nav class="tabbar" aria-label="Sections" id="tabbar">
+    <button type="button" data-tab="now"><svg class="i" aria-hidden="true"><use href="#i-bolt"/></svg>Now</button>
+    <button type="button" data-tab="appliances"><svg class="i" aria-hidden="true"><use href="#i-plug"/></svg>Appliances</button>
+    <button type="button" data-tab="best"><svg class="i" aria-hidden="true"><use href="#i-clock"/></svg>Best time</button>
+    <button type="button" data-tab="compare"><svg class="i" aria-hidden="true"><use href="#i-scale"/></svg>Compare</button>
+    <button type="button" data-tab="tariff"><svg class="i" aria-hidden="true"><use href="#i-sliders"/></svg>Tariff</button>
+  </nav>
+
+  <!-- Appliance editor -->
+  <dialog id="app-dlg" aria-labelledby="app-dlg-h">
+    <form method="dialog" id="app-form" novalidate>
+      <div class="dlg-head"><h2 id="app-dlg-h">Appliance</h2><button type="button" class="icon-btn plain" data-close aria-label="Close"><svg class="i" aria-hidden="true"><use href="#i-x"/></svg></button></div>
+      <div class="dlg-body">
+        <div class="fgroup">
+          <label class="label" for="a-name">Name</label>
+          <input class="field" id="a-name" maxlength="60" autocomplete="off" required>
+          <div class="ferr" id="a-name-err" hidden>Give it a name.</div>
+        </div>
+        <div class="fgroup">
+          <span class="label" id="a-mode-l">Energy from</span>
+          <div class="seg full tall" role="group" aria-labelledby="a-mode-l" id="a-mode">
+            <button type="button" data-mode="watts">Power × time<small>watts on the label</small></button>
+            <button type="button" data-mode="kwh">Per cycle<small>kWh per programme</small></button>
+          </div>
+        </div>
+        <div class="fgroup" id="a-watts-g">
+          <label class="label" for="a-watts">Power</label>
+          <div class="unit-wrap"><input class="field" id="a-watts" inputmode="decimal" autocomplete="off"><span class="u">W</span></div>
+        </div>
+        <div class="fgroup" id="a-kwh-g">
+          <label class="label" for="a-kwh">Energy per cycle</label>
+          <div class="unit-wrap"><input class="field" id="a-kwh" inputmode="decimal" autocomplete="off"><span class="u">kWh</span></div>
+          <div class="fhint">The EU energy label gives kWh per 100 cycles for washers and dishwashers: divide by 100.</div>
+        </div>
+        <div class="fgroup">
+          <span class="label" id="a-dur-l">Run time per use</span>
+          <div class="frow" role="group" aria-labelledby="a-dur-l">
+            <div class="unit-wrap short"><input class="field" id="a-h" inputmode="numeric" autocomplete="off" aria-label="Hours"><span class="u">h</span></div>
+            <div class="unit-wrap"><input class="field" id="a-m" inputmode="numeric" autocomplete="off" aria-label="Minutes"><span class="u">min</span></div>
+          </div>
+        </div>
+        <div class="fgroup">
+          <label class="label" for="a-week">Uses per week</label>
+          <input class="field" id="a-week" inputmode="decimal" autocomplete="off">
+        </div>
+        <div class="ferr" id="a-err" hidden></div>
+        <p class="hint" style="margin:14px 0 0" id="a-preview"></p>
+      </div>
+      <div class="dlg-foot">
+        <button type="button" class="btn danger" id="a-delete"><svg class="i" aria-hidden="true"><use href="#i-trash"/></svg>Delete</button>
+        <span class="spacer"></span>
+        <button type="button" class="btn" data-close>Cancel</button>
+        <button type="submit" class="btn primary" id="a-save">Save</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- Info sheet -->
+  <dialog id="info-dlg" class="wide" aria-labelledby="info-h">
+    <div class="dlg-head"><h2 id="info-h">Time periods (mainland Portugal)</h2><button type="button" class="icon-btn plain" data-close aria-label="Close"><svg class="i" aria-hidden="true"><use href="#i-x"/></svg></button></div>
+    <div class="dlg-body">
+      <div class="seg full" role="group" aria-label="Schedule" id="info-sched">
+        <button type="button" data-sched="current">Current</button>
+        <button type="button" data-sched="new2027">New (2027)</button>
+      </div>
+      <div class="seg full" role="group" aria-label="Cycle" id="info-cycle" style="margin-top:8px">
+        <button type="button" data-icycle="daily">Daily cycle</button>
+        <button type="button" data-icycle="weekly">Weekly cycle</button>
+      </div>
+      <div class="sched" id="info-maps"></div>
+      <div class="legend" id="info-legend"></div>
+      <hr class="divider">
+      <div class="note" id="info-notes"></div>
+      <h3 class="sub-h" style="margin-top:16px">Sources</h3>
+      <ul class="sources">
+        <li><a href="https://www.erse.pt/media/s0wh5zf0/periodoshorariosele.pdf" target="_blank" rel="noopener">ERSE: Períodos horários na energia elétrica em Portugal (PDF)</a>: current daily and weekly cycles for BTN.</li>
+        <li><a href="https://diariodarepublica.pt/dr/detalhe/diretiva/3-2026-1159784501" target="_blank" rel="noopener">ERSE Diretiva n.º 3/2026, Diário da República, 19 Aug 2026</a>: new periods and the 2027 roll-out.</li>
+        <li><a href="https://www.erse.pt/media/3eec14ln/cp137_fecho_ersexplica_pr_horarios.pdf" target="_blank" rel="noopener">ERSE: 12 perguntas &amp; 12 respostas on the new periods (PDF)</a>: maps of the new BTN hours.</li>
+      </ul>
+    </div>
+  </dialog>
+
+  <div class="toast" id="toast" role="status" aria-live="polite" hidden><span id="toast-msg"></span><button type="button" id="toast-act" hidden>Undo</button></div>
+
+  <script type="module" src="app.js"></script>
+  <script>
+    if ('serviceWorker' in navigator && location.protocol !== 'file:') {
+      window.addEventListener('load', function () { navigator.serviceWorker.register('./sw.js').catch(function () {}); });
+    }
+  </script>
+</body>
+</html>
