@@ -13,8 +13,12 @@ let setup;
 try { setup = C.normaliseSetup(readJSON(K.setup)); } catch (e) { setup = C.defaultSetup(); }
 let cmp = readJSON(K.cmp) || {};
 let ui = Object.assign({ tab: 'now', bestApp: 'washer', day: 0 }, readJSON(K.ui) || {});
-const saveSetup = () => store.set(K.setup, JSON.stringify(setup));
-const saveCmp = () => store.set(K.cmp, JSON.stringify(cmp));
+const persistSetup = () => store.set(K.setup, JSON.stringify(setup));
+const persistCmp = () => store.set(K.cmp, JSON.stringify(cmp));
+/* Every normal save also tells Tuna Sync (Google Drive) that something changed. Pulls from Drive use persistSetup()/persistCmp(), so they never echo back. */
+const syncChanged = () => { try { window.TunaSync?.changed('energy-cost'); } catch (e) { /* sync is optional */ } };
+const saveSetup = () => { persistSetup(); syncChanged(); };
+const saveCmp = () => { persistCmp(); syncChanged(); };
 const saveUi = () => store.set(K.ui, JSON.stringify({ tab: ui.tab, bestApp: ui.bestApp, day: ui.day }));
 
 /* ---------- Helpers ---------- */
@@ -459,7 +463,7 @@ function renderChart(r, now) {
 }
 
 /* ---------- Compare ---------- */
-const CMP_FIELDS = ['simple', 'simpleFixed', 'biV', 'biF', 'biFixed', 'triV', 'triC', 'triP', 'triFixed'];
+const CMP_FIELDS = C.CMP_FIELDS.filter(k => !['kwh', 'vazio', 'ponta'].includes(k));
 function fillCompareInputs() {
   $('#cmp-kwh').value = cmp.kwh || ''; $('#cmp-v').value = cmp.vazio || ''; $('#cmp-p').value = cmp.ponta || '';
   CMP_FIELDS.forEach(k => { $('#cmp-' + k).value = cmp[k] || ''; });
@@ -566,7 +570,7 @@ function importData(obj) {
   const next = C.normaliseSetup(obj);
   const prev = JSON.stringify(setup), prevCmp = JSON.stringify(cmp);
   setup = next;
-  if (obj && obj.compare && typeof obj.compare === 'object') { cmp = {}; for (const k of ['kwh', 'vazio', 'ponta', ...CMP_FIELDS]) if (obj.compare[k] != null) cmp[k] = String(obj.compare[k]).slice(0, 12); saveCmp(); renderCompare.done = false; }
+  if (obj && obj.compare && typeof obj.compare === 'object') { cmp = C.normaliseCompare(obj.compare); saveCmp(); renderCompare.done = false; }
   saveSetup(); renderTariff(); renderBanner();
   toast(`Imported ${setup.appliances.length} appliances and your tariff`, () => { setup = JSON.parse(prev); cmp = JSON.parse(prevCmp); saveSetup(); saveCmp(); renderCompare.done = false; renderTariff(); renderBanner(); });
 }
@@ -634,7 +638,38 @@ setInterval(() => {
 }, 15000);
 document.addEventListener('visibilitychange', () => { if (!document.hidden) renderView(ui.tab); });
 
+/* ---------- Drive sync (Tuna Sync) ---------- */
+function registerSync() {
+  const ts = window.TunaSync;
+  if (!ts || !ts.register) return; // the shared script is missing (offline first visit, blocked): the app works as before
+  const replaceAll = (obj) => {
+    try { setup = C.normaliseSetup(obj); cmp = C.normaliseCompare(obj && obj.compare); } catch (e) { setup = C.defaultSetup(); cmp = {}; }
+    persistSetup(); persistCmp();
+    // The data under the screen was replaced: drop any Undo and the appliance dialog that was editing the old copy.
+    $('#toast').hidden = true;
+    if (dlg.open) dlg.close();
+    editing = null;
+    renderCompare.done = false;
+    renderBestOptions();
+    renderView(ui.tab);
+  };
+  ts.register({
+    app: 'energy-cost', title: 'Energy Cost', schemaVersion: 1,
+    // Same shape as the manual backup file (minus its export time), and the same normalizer on the way back.
+    exportData: () => JSON.parse(JSON.stringify(C.syncObject(setup, cmp))),
+    importData: (d) => replaceAll(d),
+    clearData: () => replaceAll(C.syncObject(C.defaultSetup(), {})),
+    isEmpty: (d) => C.isDefaultSetup(d),
+    summarize: (d) => {
+      const n = d && d.setup && Array.isArray(d.setup.appliances) ? d.setup.appliances.length : 0;
+      const t = d && d.setup && d.setup.tariff && TYPE_NAME[d.setup.tariff.type];
+      return `${n} appliance${n === 1 ? '' : 's'}${t ? ' · ' + t + ' tariff' : ''}`;
+    },
+  });
+}
+
 /* ---------- Start ---------- */
 renderThemeUi();
 renderBestOptions();
 showTab(location.hash.slice(1) || ui.tab, false);
+registerSync();

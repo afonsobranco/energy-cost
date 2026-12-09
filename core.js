@@ -424,6 +424,26 @@ export function exportSetup(setup, compare) {
   return { app: 'energy-cost', version: 1, exported: new Date().toISOString(), setup, compare: compare || null };
 }
 
+/** The fields of the tariff-comparison form that are kept (and exported). Anything else is dropped. */
+export const CMP_FIELDS = ['kwh', 'vazio', 'ponta', 'simple', 'simpleFixed', 'biV', 'biF', 'biFixed', 'triV', 'triC', 'triP', 'triFixed'];
+export function normaliseCompare(c) {
+  const out = {};
+  if (c && typeof c === 'object') for (const k of CMP_FIELDS) if (c[k] != null) out[k] = String(c[k]).slice(0, 12);
+  return out;
+}
+/** What Drive holds: the same shape as the manual backup file, minus its export time. */
+export function syncObject(setup, compare) {
+  // Always the normalized form, so every device exports the same bytes for the same data (no ping-pong between devices).
+  return { app: 'energy-cost', version: 1, setup: normaliseSetup(setup), compare: normaliseCompare(compare) };
+}
+/** True when nothing here was ever edited: factory appliances, empty tariff prices, an empty comparison. Decides the first-connect flow. */
+export function isDefaultSetup(obj) {
+  try {
+    const d = normaliseSetup(defaultSetup()), n = normaliseSetup(obj);
+    return JSON.stringify(n) === JSON.stringify(d) && Object.keys(normaliseCompare(obj && obj.compare)).length === 0;
+  } catch (e) { return false; }
+}
+
 /** "2 h 05 min", "45 min", "3 min". */
 export function durationText(minutes) {
   const m = Math.round(minutes);

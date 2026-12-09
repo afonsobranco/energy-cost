@@ -217,4 +217,33 @@ t('Setup normalise and export/import round trip', () => {
   assert.throws(() => C.normaliseSetup(null));
 });
 
+t('Drive sync: backup shape round-trips unchanged and is the manual backup minus its export time', () => {
+  const s = { ...C.normaliseSetup(C.defaultSetup()), tariff: { type: 'tri', cycle: 'weekly', prices: { s: '', v: '0,0987', f: '', c: '0,1651', p: '0,2', }, vatIncluded: false, vatRate: 6, fixedDaily: '0,2', schedule: 'switch', switchDate: '2027-07-01' } };
+  s.appliances = [...s.appliances, { id: 'u1', name: 'Air fryer', icon: 'plug', mode: 'kwh', watts: 0, kwh: 0.4, minutes: 20, perWeek: 3, estimate: false }];
+  const cmp = { kwh: '250', vazio: '40', biV: '0,09', triP: '0,25' };
+  const o = C.syncObject(s, cmp);
+  assert.ok(!('exported' in o));
+  const j = JSON.parse(JSON.stringify(o));
+  const back = C.normaliseSetup(j), backCmp = C.normaliseCompare(j.compare);
+  assert.deepEqual(back, s); assert.deepEqual(backCmp, cmp);
+  assert.deepEqual(C.syncObject(back, backCmp), o, 'export → import → export is identical');
+  const file = JSON.parse(JSON.stringify(C.exportSetup(s, cmp))); delete file.exported;
+  assert.deepEqual(file, j, 'manual backup file = Drive copy + export time');
+  const raw = JSON.parse(JSON.stringify(s)); raw.appliances.forEach(a => { if (!a.kwh) delete a.kwh; if (!a.watts) delete a.watts; });
+  assert.deepEqual(C.syncObject(raw, cmp), o, 'an un-normalized setup (older save) exports the same bytes');
+  assert.deepEqual(C.normaliseCompare({ kwh: 5, evil: 'x', biV: 'y'.repeat(40) }), { kwh: '5', biV: 'y'.repeat(12) });
+  assert.deepEqual(C.normaliseCompare(null), {});
+});
+t('Drive sync: isDefaultSetup is true only for an untouched setup', () => {
+  assert.equal(C.isDefaultSetup(C.syncObject(C.defaultSetup(), {})), true);
+  assert.equal(C.isDefaultSetup(null), false);
+  const d = C.defaultSetup(); d.tariff.prices.v = '0,1';
+  assert.equal(C.isDefaultSetup(C.syncObject(d, {})), false, 'a price entered');
+  const e = C.defaultSetup(); e.appliances.pop();
+  assert.equal(C.isDefaultSetup(C.syncObject(e, {})), false, 'an appliance removed');
+  const f = C.defaultSetup(); f.appliances[0].perWeek += 1;
+  assert.equal(C.isDefaultSetup(C.syncObject(f, {})), false, 'a use changed');
+  assert.equal(C.isDefaultSetup(C.syncObject(C.defaultSetup(), { kwh: '200' })), false, 'comparison filled in');
+});
+
 console.log(`ok - ${n} test groups passed`);

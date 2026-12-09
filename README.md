@@ -14,6 +14,7 @@ A small, installable, offline-first web app (no dependencies, no account, no tra
 - **Best time to run**: the cheapest start in the next 24 hours for a run of any length. Runs that cross a period boundary pay each minute at its own price; ranges of start times with the same cost are shown, with a cost-by-start-time chart.
 - **Compare tariffs**: your monthly kWh and vazio/ponta shares on simple vs two-period vs three-period offers.
 - **Backup**: export/import the tariff and appliances as JSON.
+- **Drive sync** (optional, Tuna Sync, the chip in the header): the appliances, tariff and comparison are kept in the app's hidden folder in your own Drive.
 
 Numbers use pt-PT format (`0,1543 €/kWh`); inputs accept comma or dot decimals. Light and dark mode follow the system, with a toggle.
 

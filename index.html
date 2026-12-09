@@ -101,6 +101,17 @@
     .icon-btn.plain { border-color: transparent; background: transparent; box-shadow: none; }
     .hub-link { text-decoration: none; }
     .hub-link span { display: none; }
+    [data-tuna-sync] { display: contents; }
+    /* Between 900 and 1099px the header is full, so the sync chip stays icon-only there (its tooltip and aria-label carry the status). */
+    @media (min-width: 900px) and (max-width: 1099px) {
+      header.top [data-tuna-sync] .ts-chip .ts-lbl { display: none; }
+      header.top [data-tuna-sync] .ts-chip::after { position: absolute; top: 8px; right: 8px; order: 0; width: 8px; height: 8px; box-shadow: 0 0 0 2px var(--surface); }
+      header.top [data-tuna-sync] .ts-chip[data-tone=muted]::after { display: none; }
+    }
+    /* Phones: make room for the sync chip so the title isn't cut. */
+    @media (max-width: 559px) { .brand img { display: none; } }
+    @media (max-width: 379px) { .brand h1 { font-size: 17px; } }
+    @media (min-width: 900px) and (max-width: 999px) { .brand h1 { font-size: 17px; } }
 
     .top-tabs { display: none; gap: 4px; padding: 4px; background: var(--surface-2); border: 1px solid var(--border); border-radius: 12px; }
     .top-tabs button { border: 0; background: transparent; padding: 7px 13px; border-radius: 9px; color: var(--muted); font-weight: 600; font-size: 14px; white-space: nowrap; }
@@ -433,6 +444,7 @@
         <button type="button" data-tab="compare">Compare</button>
         <button type="button" data-tab="tariff">My tariff</button>
       </nav>
+      <span data-tuna-sync></span>
       <a class="icon-btn hub-link" href="https://afonsobranco.github.io/" title="All tools" aria-label="All tools"><svg class="i" aria-hidden="true"><use href="#i-grid"/></svg><span>All tools</span></a>
       <button type="button" class="icon-btn" id="info-btn" aria-label="Time periods and sources" title="Time periods and sources"><svg class="i" aria-hidden="true"><use href="#i-info"/></svg></button>
       <button type="button" class="icon-btn" id="theme-btn" aria-label="Switch to dark mode"><svg class="i" aria-hidden="true"><use href="#i-moon"/></svg></button>
@@ -646,7 +658,7 @@
                 <button type="button" data-theme-choice="dark">Dark</button>
               </div>
             </div>
-            <div class="privacy"><svg class="i" aria-hidden="true"><use href="#i-shield"/></svg><span>Everything stays on this device. No account, no tracking, works offline.</span></div>
+            <div class="privacy"><svg class="i" aria-hidden="true"><use href="#i-shield"/></svg><span>Everything stays on this device unless you turn on Google Drive sync. No account, no tracking, works offline.</span></div>
           </div>
         </div>
         <p class="about">Energy Cost · mainland Portugal · ERSE time periods</p>
@@ -738,6 +750,7 @@
 
   <div class="toast" id="toast" role="status" aria-live="polite" hidden><span id="toast-msg"></span><button type="button" id="toast-act" hidden>Undo</button></div>
 
+  <script src="/sync/v1/tuna-sync.js" data-app="energy-cost" defer></script>
   <script type="module" src="app.js"></script>
   <script>
     if ('serviceWorker' in navigator && location.protocol !== 'file:') {
